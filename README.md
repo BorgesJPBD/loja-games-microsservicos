@@ -2,7 +2,7 @@
 
 Projeto final da disciplina de **APIs e Microsserviços** (TADS, IFMS), Prof. Fernando Cesar Balbino.
 
-Aplicação de comércio eletrônico de jogos, organizada em **3 microsserviços** com **Java, Spring Boot e RabbitMQ**.
+Aplicação de comércio eletrônico de jogos, organizada em **3 microsserviços** com **Java, Spring Boot e RabbitMQ**, com uma **tela de teste** para acompanhar o fluxo visualmente.
 
 **Integrantes:** Guilherme Alves, João Pedro Borges, Matheus Costa
 
@@ -34,6 +34,7 @@ Aplicação de comércio eletrônico de jogos, organizada em **3 microsserviços
 - O **cliente** fala com cada serviço por **HTTP** (síncrono).
 - Os **serviços** conversam entre si por **RabbitMQ** (assíncrono), pela exchange `loja.eventos`.
 - Cada serviço tem o **próprio banco H2** em arquivo. Nenhum serviço acessa o banco do outro.
+- A **tela de teste** (`frontend/`) é uma página única que chama as APIs pelo navegador.
 
 **Fluxo principal:** o `pedido-service` salva o pedido como `PENDENTE` e publica `pedido.criado` → o `produto-service` confere e baixa o estoque, calcula o valor total e publica `estoque.resultado` → o `pedido-service` muda o pedido para `CONFIRMADO` ou `RECUSADO`, e o `notificacao-service` grava o aviso ao cliente.
 
@@ -41,14 +42,18 @@ O diagrama e a explicação completa estão na [documentação](docs/DOCUMENTACA
 
 ## 2. Pré-requisitos
 
-- **Git**
-- **JDK 25** (versão definida em `java.version` nos `pom.xml`). Confira com `java -version`.
-- **Docker** com Docker Compose, em execução, para o RabbitMQ.
-- Para testar a API: **Postman**, Insomnia ou `curl`.
+Há duas formas de executar o projeto, e cada uma pede coisas diferentes:
 
-Não é preciso instalar o Maven nem um banco de dados:
-- cada serviço traz o **Maven Wrapper** (`mvnw` / `mvnw.cmd`);
-- o **H2** roda embutido em cada serviço e cria o banco sozinho na pasta `data/` do serviço.
+| Forma | O que precisa |
+| --- | --- |
+| **Docker** (recomendada) | **Git** e **Docker** com Docker Compose, em execução. Não precisa instalar JDK nem Maven |
+| **Manual** (sem Docker para os serviços) | **Git**, **JDK 25** (versão definida em `java.version` nos `pom.xml`; confira com `java -version`) e **Docker** para o RabbitMQ |
+
+Para testar a API, além da tela de teste, use **Postman**, Insomnia ou `curl`.
+
+Em qualquer das formas:
+- cada serviço traz o **Maven Wrapper** (`mvnw` / `mvnw.cmd`), então não é preciso instalar o Maven;
+- o **H2** roda embutido em cada serviço e cria o banco sozinho.
 
 ## 3. Instalação e execução
 
@@ -59,7 +64,40 @@ git clone https://github.com/BorgesJPBD/loja-games-microsservicos.git
 cd loja-games-microsservicos
 ```
 
-### 3.2. Opção rápida no Windows: `iniciar.cmd`
+### 3.2. Opção recomendada: tudo com Docker
+
+Sobe o RabbitMQ, os 3 serviços e a tela de teste com um único comando, na raiz do projeto:
+
+```bash
+docker compose up --build
+```
+
+A primeira execução demora alguns minutos, porque baixa o Maven e as dependências dos 3 serviços. As próximas são bem mais rápidas.
+
+Quando os logs mostrarem `Started ...Application` nos 3 serviços, acesse:
+
+| O que | Endereço |
+| --- | --- |
+| Tela de teste | http://localhost:3000 |
+| produto-service | http://localhost:8081 |
+| pedido-service | http://localhost:8082 |
+| notificacao-service | http://localhost:8083 |
+| Painel do RabbitMQ | http://localhost:15672 (usuário `admin`, senha `admin`) |
+
+Comandos úteis:
+
+```bash
+docker compose up --build -d          # sobe em segundo plano
+docker compose logs -f produto-service # acompanha o log de um serviço
+docker compose down                   # para tudo e MANTÉM os dados
+docker compose down -v                # para tudo e APAGA os bancos
+```
+
+> Antes de usar o Docker, encerre qualquer serviço que esteja rodando fora dele (modo manual ou `iniciar.cmd`), para não ocupar as portas 8081 a 8083.
+
+As seções 3.3 a 3.5 descrevem o modo manual, sem Docker para os serviços.
+
+### 3.3. Opção rápida no Windows: `iniciar.cmd`
 
 Na raiz do projeto:
 
@@ -69,12 +107,12 @@ Na raiz do projeto:
 
 O script sobe o RabbitMQ no Docker, espera 10 segundos e abre **3 janelas**, uma para cada serviço. Cada serviço está pronto quando a janela mostra `Started ...Application`. Na primeira execução o Maven baixa as dependências, o que leva alguns minutos.
 
-### 3.3. Opção manual (qualquer sistema)
+### 3.4. Opção manual (qualquer sistema)
 
 **1) Subir o RabbitMQ**, na raiz do projeto:
 
 ```bash
-docker compose up -d
+docker compose up -d rabbitmq
 ```
 
 Confira com `docker ps`: deve aparecer o container `lojagames-rabbitmq`.
@@ -112,7 +150,9 @@ cd notificacao-service && ./mvnw spring-boot:run
 
 > Se aparecer `Permission denied` no Linux/macOS, rode `chmod +x mvnw` dentro da pasta do serviço.
 
-### 3.4. Conferir a mensageria
+**3) Abrir a tela de teste:** abra o arquivo `frontend/index.html` no navegador (duplo clique).
+
+### 3.5. Conferir a mensageria
 
 Painel do RabbitMQ: http://localhost:15672 (usuário `admin`, senha `admin`).
 
@@ -121,10 +161,10 @@ Painel do RabbitMQ: http://localhost:15672 (usuário `admin`, senha `admin`).
 
 As filas e os bindings são criados pelos próprios serviços quando eles ligam.
 
-### 3.5. Encerrar
+### 3.6. Encerrar
 
-- Pare cada serviço com `Ctrl + C` (ou feche a janela).
-- Pare o RabbitMQ com `docker compose down`.
+- **Docker:** `docker compose down` (mantém os dados) ou `docker compose down -v` (apaga os bancos).
+- **Manual:** pare cada serviço com `Ctrl + C` (ou feche a janela) e depois o RabbitMQ com `docker compose down`.
 
 ## 4. Configuração
 
@@ -132,12 +172,13 @@ As configurações ficam em `src/main/resources/application.properties` de cada 
 
 | Item | Valor |
 | --- | --- |
-| Portas | 8081 (produto), 8082 (pedido), 8083 (notificação) |
-| RabbitMQ | `localhost:5672`, usuário `admin`, senha `admin` (definidos no `docker-compose.yml`) |
+| Portas | 8081 (produto), 8082 (pedido), 8083 (notificação), 3000 (tela de teste, só no Docker) |
+| RabbitMQ | `localhost:5672`, usuário `admin`, senha `admin` (definidos no `docker-compose.yml`). No Docker, os serviços usam o host `rabbitmq`, definido pela variável `SPRING_RABBITMQ_HOST` do compose |
 | Banco | H2 em arquivo: `jdbc:h2:file:./data/<servico>_db`, usuário `sa`, senha vazia |
 | Console do H2 | `http://localhost:<porta>/h2-console` |
 | Tabelas | criadas pelo Hibernate (`spring.jpa.hibernate.ddl-auto=update`) |
 | Tentativas do listener | 3 no total, com 1 s de intervalo; depois a mensagem é descartada |
+| CORS | liberado nos 3 serviços (`CorsConfig`), para a tela de teste poder chamar as APIs pelo navegador. Pensado para desenvolvimento e demonstração |
 
 **Mensageria:**
 
@@ -152,6 +193,15 @@ As configurações ficam em `src/main/resources/application.properties` de cada 
 
 As mensagens trafegam em JSON.
 
+**Persistência dos dados:** o que você cadastra e os pedidos feitos continuam salvos depois de parar e subir de novo.
+
+| Como roda | Onde ficam os dados | Como zerar |
+| --- | --- | --- |
+| Docker | volumes `produto-data`, `pedido-data` e `notificacao-data` | `docker compose down -v` |
+| Manual | pasta `data/` dentro de cada serviço (fora do Git) | pare os serviços e apague a pasta `data/` de cada um |
+
+Os dois modos usam **bancos diferentes**: o que foi cadastrado em um não aparece no outro. O RabbitMQ não tem volume; as filas são recriadas sozinhas quando os serviços sobem.
+
 **Carga inicial:** quando o banco do `produto-service` está vazio, ele cadastra 8 jogos automaticamente:
 
 | id | Jogo | Plataforma | Preço | Estoque |
@@ -165,19 +215,42 @@ As mensagens trafegam em JSON.
 | 7 | Zelda: Tears of the Kingdom | NINTENDO_SWITCH | 349,90 | 7 |
 | 8 | Mario Kart 8 Deluxe | NINTENDO_SWITCH | 299,90 | 1 |
 
-Para recomeçar do zero, pare os serviços e apague a pasta `data/` de cada um.
-
 ## 5. Como testar
 
-O roteiro abaixo considera os **bancos novos** (primeira execução), com os 3 serviços e o RabbitMQ ligados. Os exemplos usam o Postman: nas requisições `POST`, use a aba **Body** → **raw** → **JSON**.
+Há duas formas, que usam as mesmas APIs: a **tela de teste** (visual, ideal para a demonstração) e o **Postman** (ou `curl`). Os dois roteiros consideram os **bancos novos** (primeira execução), com os 3 serviços e o RabbitMQ ligados.
 
-### Passo 1: ver o catálogo
+### 5.1. Tela de teste (frontend)
+
+Abra **http://localhost:3000** (Docker) ou o arquivo **`frontend/index.html`** no navegador (modo manual). Não é preciso instalar nada.
+
+A tela tem:
+
+- **Barra lateral:** status de cada serviço ("no ar" ou "fora do ar"), lista de produtos com o estoque e o botão **Novo produto**. O estoque fica em vermelho quando restam 2 unidades ou menos, e o botão **Pedir** de cada produto já o seleciona no formulário de pedido.
+- **Pedidos:** formulário para fazer um pedido e um quadro com três colunas: **Pendente**, **Confirmado** e **Recusado**. Cada pedido muda de coluna sozinho quando o estoque responde, e os recusados mostram o motivo.
+- **Notificações:** as mensagens gravadas pelo `notificacao-service` para cada pedido (as recusadas aparecem com a borda vermelha).
+
+A tela atualiza sozinha a cada 2 segundos (dá para desligar ou usar **Atualizar agora**) e destaca o que mudou: o cartão que trocou de coluna, o estoque que caiu e a notificação nova.
+
+**Roteiro rápido na tela:**
+
+1. Na barra lateral, clique em **Pedir** em *God of War Ragnarok*, deixe a quantidade em 2 e clique em **Fazer pedido**. O pedido nasce em **Pendente** e, em instantes, passa para **Confirmado**; o estoque cai de 8 para 6 e surge a notificação.
+2. Clique em **Pedir** em *Mario Kart 8 Deluxe* e peça 2 unidades. O pedido vai para **Recusado** com o motivo "Estoque insuficiente (disponível: 1)", e a notificação correspondente aparece.
+3. Para testar um produto inexistente, escolha **Outro ID** no seletor de produto e informe `999`.
+4. Para cadastrar um jogo novo, use **Novo produto** na barra lateral.
+
+> A tela chama os serviços em `localhost` (portas 8081, 8082 e 8083), então só funciona na máquina em que eles estão rodando. Se mudar as portas, altere as constantes `API` no início do script de `frontend/index.html`.
+
+### 5.2. Testando com o Postman
+
+Os exemplos usam o Postman: nas requisições `POST`, use a aba **Body** → **raw** → **JSON**.
+
+#### Passo 1: ver o catálogo
 
 `GET http://localhost:8081/produtos` → os 8 jogos da carga inicial.
 
 `GET http://localhost:8081/produtos?plataforma=PLAYSTATION_5` → só os jogos de PlayStation 5.
 
-### Passo 2: pedido que deve ser CONFIRMADO
+#### Passo 2: pedido que deve ser CONFIRMADO
 
 `POST http://localhost:8082/pedidos`
 
@@ -190,7 +263,7 @@ O roteiro abaixo considera os **bancos novos** (primeira execução), com os 3 s
 
 Resposta: **202 Accepted**, com `"status": "PENDENTE"`. O processamento continua de forma assíncrona.
 
-### Passo 3: conferir os efeitos do fluxo
+#### Passo 3: conferir os efeitos do fluxo
 
 | Requisição | Resultado esperado |
 | --- | --- |
@@ -200,7 +273,7 @@ Resposta: **202 Accepted**, com `"status": "PENDENTE"`. O processamento continua
 
 Se o pedido ainda estiver `PENDENTE`, repita o `GET`: o processamento leva uma fração de segundo.
 
-### Passo 4: pedido que deve ser RECUSADO (estoque insuficiente)
+#### Passo 4: pedido que deve ser RECUSADO (estoque insuficiente)
 
 `POST http://localhost:8082/pedidos`
 
@@ -215,25 +288,25 @@ Depois, `GET http://localhost:8082/pedidos/2` → `"status": "RECUSADO"` e `"mot
 
 Com `"produtoId": 999`, o pedido é recusado com o motivo "Produto não encontrado".
 
-### Passo 5: marcar a notificação como lida
+#### Passo 5: marcar a notificação como lida
 
 `PATCH http://localhost:8083/notificacoes/1/lida` (sem body) → a notificação volta com `"lida": true`.
 
 `GET http://localhost:8083/notificacoes?lida=false` → só as que ainda não foram lidas.
 
-### Passo 6 (opcional): serviço consumidor desligado
+#### Passo 6 (opcional): serviço consumidor desligado
 
-1. Pare o `produto-service`.
+1. Pare o `produto-service` (`Ctrl + C`, ou `docker compose stop produto-service` no Docker).
 2. Faça um novo `POST /pedidos`. O pedido fica `PENDENTE`, e no painel do RabbitMQ a fila `produto.pedido-criado` mostra 1 mensagem em **Ready**.
-3. Ligue o `produto-service` de novo. Ele consome a mensagem guardada, e o pedido muda para `CONFIRMADO`.
+3. Ligue o `produto-service` de novo (`docker compose start produto-service` no Docker). Ele consome a mensagem guardada, e o pedido muda para `CONFIRMADO`.
 
-### Passo 7 (opcional): RabbitMQ fora do ar
+#### Passo 7 (opcional): RabbitMQ fora do ar
 
-1. Pause o RabbitMQ com `docker compose stop`.
+1. Pause o RabbitMQ com `docker compose stop rabbitmq`.
 2. Faça um `POST /pedidos` → resposta **503 Service Unavailable**, e o pedido fica `RECUSADO` com o motivo "Serviço de mensagens indisponível. Tente novamente.".
-3. Volte o RabbitMQ com `docker compose start`. Os serviços se reconectam sozinhos.
+3. Volte o RabbitMQ com `docker compose start rabbitmq`. Os serviços se reconectam sozinhos.
 
-### Respostas de erro
+#### Respostas de erro
 
 Todos os serviços respondem erros no mesmo formato JSON. Exemplos:
 
@@ -260,7 +333,7 @@ Todos os serviços respondem erros no mesmo formato JSON. Exemplos:
 }
 ```
 
-### Testando pelo terminal
+#### Testando pelo terminal
 
 Linux / macOS / Git Bash (`curl`):
 
@@ -329,10 +402,12 @@ Status possíveis: `PENDENTE`, `CONFIRMADO` (com `valorTotal`) e `RECUSADO` (com
 loja-games-microsservicos/
 ├── docs/
 │   └── DOCUMENTACAO.md        # documentação da aplicação (com diagramas)
-├── docker-compose.yml         # RabbitMQ
-├── iniciar.cmd                # sobe tudo no Windows
+├── frontend/
+│   └── index.html             # tela de teste (página única, sem instalação)
+├── docker-compose.yml         # RabbitMQ, 3 serviços e tela de teste
+├── iniciar.cmd                # sobe tudo no Windows (modo manual)
 ├── README.md
-├── produto-service/
+├── produto-service/           # cada serviço tem também um Dockerfile
 ├── pedido-service/
 └── notificacao-service/
 ```
@@ -347,17 +422,20 @@ Os três serviços seguem a mesma organização em `src/main/java/br/com/lojagam
 | `repository/` | acesso ao banco (Spring Data JPA) |
 | `entity/` | entidades (tabelas) |
 | `dto/` | dados recebidos pela API |
-| `config/` | configuração do RabbitMQ (e a carga inicial, no produto-service) |
+| `config/` | configuração do RabbitMQ e do CORS (e a carga inicial, no produto-service) |
 | `exception/` | tratamento de erros (`@RestControllerAdvice`) |
 
 ## 8. Problemas comuns
 
 | Sintoma | Causa provável e solução |
 | --- | --- |
-| `Port 808x was already in use` | O serviço já está rodando em outro terminal. Pare a outra execução. No Windows, para ver quem usa a porta: `netstat -ano \| findstr :8081` |
+| `Port 808x was already in use` | O serviço já está rodando em outro terminal ou fora do Docker. Pare a outra execução. No Windows, para ver quem usa a porta: `netstat -ano \| findstr :8081` |
 | `Database may be already in use` / `The file is locked` | O mesmo serviço está rodando duas vezes e travou o arquivo do H2. Deixe só uma execução |
 | Erro de conexão com o RabbitMQ (`Connection refused`, porta 5672) | O container não está rodando. Execute `docker compose up -d` e confira com `docker ps` |
 | Pedido fica `PENDENTE` para sempre | O `produto-service` está desligado ou não conectou no RabbitMQ. Veja o log dele e as filas no painel |
+| A tela de teste mostra um serviço "fora do ar" | O serviço daquela porta não está rodando ou ainda está iniciando. Confira o log dele. Se acabou de atualizar o código, reinicie o serviço para o CORS valer |
+| Aparecem produtos ou pedidos de testes antigos | Os dados persistem entre execuções. Para zerar, veja a seção "Persistência dos dados" (seção 4) |
+| `docker compose up --build` falha no build | Veja a mensagem de erro. Confira se a versão do Java das imagens (`eclipse-temurin:25`) existe no Docker Hub ou se é preciso ajustar a tag e o `java.version` dos `pom.xml` |
 | `415 Unsupported Media Type` | No Postman, o body precisa ser **raw → JSON** |
 | `400 Bad Request` | JSON inválido ou campo obrigatório faltando. A resposta mostra a mensagem e os campos com erro |
 | Erro de versão do Java ao compilar | Instale o JDK 25 ou ajuste `<java.version>` nos três `pom.xml` |

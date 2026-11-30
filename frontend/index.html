@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loja de Games - Tela de teste</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap">
+<style>
+  :root {
+    --bg: #F1F4F8;
+    --ink: #1B2733;
+    --ink-2: #556577;
+    --ink-3: #5F6F80;
+    --line: #D9E0E8;
+    --card: #FFFFFF;
+    --lane: #E7ECF3;
+    --side: #C4E0E4;
+    --side-line: #A5CBD1;
+    --side-ink: #2F4858;
+    --side-ink-2: #3F5667;
+    --side-ok: #0F6B42;
+    --accent: #0E7C86;
+    --field: #B5C0CE;
+    --wait: #D99A1E;
+    --ok: #17784B;
+    --bad: #D2565B;
+    --bad-ink: #B4232A;
+    --flash: #CFE9EC;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+
+  /* ---------- barra lateral ---------- */
+  .side {
+    background: var(--side);
+    border-right: 1px solid #9CC4CA;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .logo { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .side h3 { color: var(--side-ink); }
+  .sv {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid var(--side-line); color: var(--side-ink);
+  }
+  .sv b { color: var(--ink); font-weight: 700; }
+  .saude { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--side-ink-2); }
+  .saude i { width: 8px; height: 8px; border-radius: 50%; background: var(--side-ink-2); display: block; }
+  .saude.on { color: var(--side-ok); }
+  .saude.on i { background: var(--ok); }
+  .saude.off { color: var(--bad-ink); }
+  .saude.off i { background: var(--bad); }
+  .pr {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid var(--side-line);
+  }
+  .pr .nome { font-weight: 600; }
+  .pr small { display: block; color: var(--side-ink-2); font-weight: 400; }
+  .pr .dir { display: flex; align-items: center; gap: 8px; }
+  .pr em { font-style: normal; font-weight: 800; min-width: 1.6em; text-align: right; }
+  .pr em.baixo { color: var(--bad-ink); }
+  .vazio { padding: 10px 0; color: var(--side-ink-2); }
+
+  /* ---------- botoes e campos ---------- */
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; border-radius: 8px;
+    border: 0; padding: 9px 14px; min-height: 44px;
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #0E7C86; outline-offset: 2px; }
+  .pri { background: var(--accent); color: #fff; }
+  .pri:hover { filter: brightness(1.1); }
+  .gh { background: transparent; border: 1.5px solid #4F8790; color: var(--ink); }
+  .gh:hover { background: rgba(255,255,255,.45); }
+  .leve { padding: 4px 12px; min-height: 36px; font-size: 13px; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  select, input {
+    font: inherit; padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--field);
+    background: #fff; color: var(--ink); min-height: 44px; width: 100%;
+  }
+
+  /* ---------- area principal ---------- */
+  .main { padding: 28px 32px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .bar p { margin: 4px 0 0; color: var(--ink-3); }
+  .ctrl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--ink-2); }
+  .ctrl label { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; }
+  .ctrl input { width: auto; min-height: 0; }
+  .novo {
+    display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+  }
+  .novo .prod { flex: 1 1 260px; }
+  .novo .qtd { flex: 0 0 100px; }
+  .novo .outro { flex: 0 0 140px; }
+
+  .lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .lane { background: var(--lane); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 280px; }
+  .lh { display: flex; justify-content: space-between; align-items: center; font-weight: 800; padding: 2px 4px 6px; border-bottom: 3px solid; }
+  .lh span { font-weight: 600; color: var(--ink-2); }
+  .l-PENDENTE .lh { border-color: var(--wait); }
+  .l-CONFIRMADO .lh { border-color: var(--ok); }
+  .l-RECUSADO .lh { border-color: var(--bad); }
+  .oc { background: var(--card); border-radius: 10px; padding: 12px 14px; }
+  .oc b { font-size: 15px; }
+  .oc small { display: block; color: #4B5B6C; margin-top: 3px; }
+  .oc.PENDENTE b::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%;
+    background: var(--wait); animation: pulso 1s ease-in-out infinite;
+  }
+  .vazio-lane { color: var(--ink-3); font-size: 13px; padding: 6px 4px; }
+  @keyframes pulso { 50% { opacity: .25; } }
+
+  .nots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .n { background: var(--lane); border-radius: 12px; padding: 14px; line-height: 1.4; border-left: 4px solid var(--ok); }
+  .n.recusado { border-left-color: var(--bad); }
+  .n small { display: block; color: var(--ink-3); margin-top: 4px; }
+  .mais { color: var(--ink-3); font-size: 13px; margin-top: 8px; }
+
+  .mudou { animation: destaque 1.6s ease-out; }
+  @keyframes destaque { from { background-color: var(--flash); } }
+
+  dialog { border: 0; border-radius: 14px; padding: 0; width: min(440px, calc(100vw - 2rem)); color: var(--ink); box-shadow: 0 12px 40px rgba(20, 40, 60, .35); }
+  dialog::backdrop { background: rgba(20, 40, 60, .45); }
+  dialog form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 22px; }
+  dialog h2 { margin: 0; grid-column: 1 / -1; font-size: 20px; }
+  dialog .cheio { grid-column: 1 / -1; }
+  dialog .acoes { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; }
+  dialog .gh { border-color: var(--field); }
+
+  #avisos { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); z-index: 20; }
+  .aviso { padding: 11px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .aviso.erro { background: var(--bad-ink); }
+
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: 1fr; }
+    .side { border-right: 0; }
+    .lanes, .nots { grid-template-columns: 1fr; }
+    .lane { min-height: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .oc.PENDENTE b::before, .mudou { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo">Loja de Games</div>
+
+    <div>
+      <h3>Serviços</h3>
+      <div class="sv"><b>produto</b><span class="saude" id="saude-produtos"><i></i><span>8081</span></span></div>
+      <div class="sv"><b>pedido</b><span class="saude" id="saude-pedidos"><i></i><span>8082</span></span></div>
+      <div class="sv"><b>notificação</b><span class="saude" id="saude-notificacoes"><i></i><span>8083</span></span></div>
+    </div>
+
+    <div>
+      <h3>Produtos</h3>
+      <div id="listaProdutos"></div>
+    </div>
+
+    <button type="button" class="gh" id="btnNovoProduto">Novo produto</button>
+  </aside>
+
+  <main class="main">
+    <div class="bar">
+      <div>
+        <h1>Pedidos</h1>
+        <p>Cada pedido avança sozinho quando o estoque responde.</p>
+      </div>
+      <div class="ctrl">
+        <label><input type="checkbox" id="aoVivo" checked> Atualizar a cada 2 s</label>
+        <button type="button" class="gh" id="btnAtualizar">Atualizar agora</button>
+      </div>
+    </div>
+
+    <form class="novo" id="formPedido">
+      <label class="prod">Produto
+        <select id="selProduto" required></select>
+      </label>
+      <label class="outro" id="rotuloOutroId" hidden>ID do produto
+        <input id="outroId" type="number" min="1" step="1" placeholder="999">
+      </label>
+      <label class="qtd">Quantidade
+        <input id="qtd" type="number" min="1" step="1" value="1" required>
+      </label>
+      <button type="submit" class="pri">Fazer pedido</button>
+    </form>
+
+    <div class="lanes" id="lanes"></div>
+
+    <div>
+      <h3>Notificações</h3>
+      <div id="listaNotificacoes"></div>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlgProduto" aria-labelledby="tituloProduto">
+  <form id="formProduto">
+    <h2 id="tituloProduto">Novo produto</h2>
+    <label class="cheio">Nome
+      <input name="nome" required placeholder="Elden Ring">
+    </label>
+    <label>Plataforma
+      <select name="plataforma" required>
+        <option value="PC">PC</option>
+        <option value="PLAYSTATION_5">PlayStation 5</option>
+        <option value="XBOX_SERIES">Xbox Series</option>
+        <option value="NINTENDO_SWITCH">Nintendo Switch</option>
+      </select>
+    </label>
+    <label>Gênero
+      <input name="genero" placeholder="RPG">
+    </label>
+    <label>Preço (R$)
+      <input name="preco" type="number" min="0" step="0.01" required value="199.90">
+    </label>
+    <label>Estoque
+      <input name="estoque" type="number" min="0" step="1" required value="5">
+    </label>
+    <div class="acoes">
+      <button type="button" class="gh" id="btnCancelarProduto">Cancelar</button>
+      <button type="submit" class="pri">Cadastrar produto</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="avisos" role="status" aria-live="polite"></div>
+
+<script>
+  // Endereços dos serviços (altere aqui se mudar as portas)
+  const API = {
+    produtos: "http://localhost:8081",
+    pedidos: "http://localhost:8082",
+    notificacoes: "http://localhost:8083"
+  };
+  const NOMES = { produtos: "produto-service", pedidos: "pedido-service", notificacoes: "notificacao-service" };
+  const PLATAFORMAS = { PC: "PC", PLAYSTATION_5: "PlayStation 5", XBOX_SERIES: "Xbox Series", NINTENDO_SWITCH: "Nintendo Switch" };
+  const COLUNAS = [
+    { status: "PENDENTE", titulo: "Pendente", vazio: "Nenhum pedido aguardando." },
+    { status: "CONFIRMADO", titulo: "Confirmado", vazio: "Nenhum pedido confirmado ainda." },
+    { status: "RECUSADO", titulo: "Recusado", vazio: "Nenhum pedido recusado." }
+  ];
+  const OUTRO = "__outro__";
+  const MAX_NOTIFICACOES = 9;
+
+  const estado = { produtos: [], pedidos: [], notificacoes: [] };
+  const anterior = { produtos: new Map(), pedidos: new Map(), notificacoes: new Set() };
+  const assinatura = {};
+  const falhasAvisadas = new Set();
+  let primeiraCarga = true;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const brl = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  function aviso(texto, erro = false) {
+    const el = document.createElement("div");
+    el.className = "aviso" + (erro ? " erro" : "");
+    el.textContent = texto;
+    $("avisos").appendChild(el);
+    setTimeout(() => el.remove(), erro ? 6000 : 3500);
+  }
+
+  async function chamar(servico, caminho, opcoes) {
+    const resp = await fetch(API[servico] + caminho, opcoes);
+    if (!resp.ok) {
+      let detalhe = "";
+      try { const j = await resp.json(); detalhe = j.message || j.error || ""; } catch (_) {}
+      throw new Error("HTTP " + resp.status + (detalhe ? ": " + detalhe : ""));
+    }
+    return resp.json();
+  }
+
+  function marcarSaude(servico, ok) {
+    const el = $("saude-" + servico);
+    el.className = "saude " + (ok ? "on" : "off");
+    el.lastElementChild.textContent = ok ? "no ar · " + API[servico].split(":").pop() : "fora do ar";
+    if (ok) {
+      falhasAvisadas.delete(servico);
+    } else if (!falhasAvisadas.has(servico)) {
+      falhasAvisadas.add(servico);
+      aviso("Não consegui falar com o " + NOMES[servico] + " (" + API[servico] + "). Ele está rodando?", true);
+    }
+  }
+
+  async function carregar(servico, caminho) {
+    try {
+      const dados = await chamar(servico, caminho);
+      marcarSaude(servico, true);
+      return dados;
+    } catch (e) {
+      marcarSaude(servico, false);
+      return null;
+    }
+  }
+
+  function mudouDados(chave) {
+    const atual = JSON.stringify(estado[chave]);
+    if (assinatura[chave] === atual) return false;
+    assinatura[chave] = atual;
+    return true;
+  }
+
+  async function atualizar() {
+    const [produtos, pedidos, notificacoes] = await Promise.all([
+      carregar("produtos", "/produtos"),
+      carregar("pedidos", "/pedidos"),
+      carregar("notificacoes", "/notificacoes")
+    ]);
+    if (produtos) estado.produtos = produtos;
+    if (pedidos) estado.pedidos = pedidos;
+    if (notificacoes) estado.notificacoes = notificacoes;
+
+    // Só redesenha o que mudou, para não fechar o seletor aberto nem reiniciar os destaques
+    const mudouProdutos = mudouDados("produtos");
+    const mudouPedidos = mudouDados("pedidos");
+    const mudouNotificacoes = mudouDados("notificacoes");
+    if (mudouProdutos) { desenharProdutos(); atualizarSeletor(); }
+    if (mudouPedidos || mudouProdutos) desenharPedidos();
+    if (mudouNotificacoes) desenharNotificacoes();
+    primeiraCarga = false;
+  }
+
+  function nomeProduto(id) {
+    const p = estado.produtos.find((x) => x.id === id);
+    return p ? p.nome : null;
+  }
+
+  function desenharProdutos() {
+    const alvo = $("listaProdutos");
+    if (!estado.produtos.length) {
+      alvo.innerHTML = '<div class="vazio">Nenhum produto ainda. Use Novo produto para cadastrar o primeiro.</div>';
+      return;
+    }
+    alvo.innerHTML = estado.produtos.map((p) => {
+      const antes = anterior.produtos.get(p.id);
+      const mudou = !primeiraCarga && (antes === undefined || antes !== p.estoque);
+      return `<div class="pr">
+        <div class="nome">${esc(p.nome)}<small>${esc(PLATAFORMAS[p.plataforma] || p.plataforma)}${p.genero ? " · " + esc(p.genero) : ""} · ${brl(p.preco)}</small></div>
+        <div class="dir"><em class="${p.estoque <= 2 ? "baixo" : ""} ${mudou ? "mudou" : ""}" title="Estoque">${esc(p.estoque)}</em>
+        <button type="button" class="gh leve" data-pedir="${esc(p.id)}" aria-label="Pedir ${esc(p.nome)}">Pedir</button></div>
+      </div>`;
+    }).join("");
+    anterior.produtos = new Map(estado.produtos.map((p) => [p.id, p.estoque]));
+  }
+
+  function cartaoPedido(p, mudou) {
+    const nome = nomeProduto(p.produtoId);
+    const detalhe = p.status === "RECUSADO" && p.motivo
+      ? esc(p.motivo)
+      : p.status === "PENDENTE" ? esc(p.quantidade) + " un. · aguardando o estoque" : esc(p.quantidade) + " un.";
+    return `<div class="oc ${esc(p.status)} ${mudou ? "mudou" : ""}">
+      <b>#${esc(p.id)} ${nome ? esc(nome) : "Produto #" + esc(p.produtoId)}</b>
+      <small>${detalhe}</small>
+      ${p.status === "RECUSADO" ? "<small>" + esc(p.quantidade) + " un.</small>" : ""}
+    </div>`;
+  }
+
+  function desenharPedidos() {
+    const ordenados = [...estado.pedidos].sort((a, b) => b.id - a.id);
+    $("lanes").innerHTML = COLUNAS.map((col) => {
+      const lista = ordenados.filter((p) => p.status === col.status);
+      const cartoes = lista.map((p) => {
+        const antes = anterior.pedidos.get(p.id);
+        return cartaoPedido(p, !primeiraCarga && antes !== p.status);
+      }).join("");
+      return `<section class="lane l-${col.status}" aria-label="${col.titulo}">
+        <div class="lh">${col.titulo}<span>${lista.length}</span></div>
+        ${cartoes || '<div class="vazio-lane">' + col.vazio + "</div>"}
+      </section>`;
+    }).join("");
+    anterior.pedidos = new Map(estado.pedidos.map((p) => [p.id, p.status]));
+  }
+
+  function desenharNotificacoes() {
+    const alvo = $("listaNotificacoes");
+    if (!estado.notificacoes.length) {
+      alvo.innerHTML = '<div class="vazio-lane">Nenhuma notificação ainda. Elas aparecem quando um pedido é confirmado ou recusado.</div>';
+      return;
+    }
+    const ordenadas = [...estado.notificacoes].sort((a, b) => b.id - a.id);
+    const visiveis = ordenadas.slice(0, MAX_NOTIFICACOES);
+    alvo.innerHTML = '<div class="nots">' + visiveis.map((n) => {
+      const novo = !primeiraCarga && !anterior.notificacoes.has(n.id);
+      const recusado = /recusado/i.test(n.mensagem);
+      const quando = new Date(n.criadaEm);
+      const hora = isNaN(quando) ? "" : quando.toLocaleTimeString("pt-BR");
+      return `<div class="n ${recusado ? "recusado" : ""} ${novo ? "mudou" : ""}">
+        ${esc(n.mensagem)}<small>Pedido #${esc(n.pedidoId)}${hora ? " · " + hora : ""}</small>
+      </div>`;
+    }).join("") + "</div>" +
+      (ordenadas.length > visiveis.length
+        ? '<div class="mais">Mostrando as ' + visiveis.length + " mais recentes de " + ordenadas.length + ".</div>" : "");
+    anterior.notificacoes = new Set(estado.notificacoes.map((n) => n.id));
+  }
+
+  function atualizarSeletor() {
+    const sel = $("selProduto");
+    const escolhido = sel.value;
+    const opcoes = estado.produtos.map((p) =>
+      `<option value="${esc(p.id)}">#${esc(p.id)} ${esc(p.nome)} (estoque ${esc(p.estoque)})</option>`);
+    opcoes.push(`<option value="${OUTRO}">Outro ID (para testar produto inexistente)</option>`);
+    sel.innerHTML = opcoes.join("");
+    if ([...sel.options].some((o) => o.value === escolhido)) sel.value = escolhido;
+  }
+
+  function aoTrocarProduto() {
+    const outro = $("selProduto").value === OUTRO;
+    $("rotuloOutroId").hidden = !outro;
+    $("outroId").required = outro;
+  }
+  $("selProduto").addEventListener("change", aoTrocarProduto);
+
+  $("listaProdutos").addEventListener("click", (e) => {
+    const botao = e.target.closest("[data-pedir]");
+    if (!botao) return;
+    $("selProduto").value = botao.dataset.pedir;
+    aoTrocarProduto();
+    $("qtd").focus();
+    $("qtd").select();
+  });
+
+  // ---------- novo produto (janela) ----------
+  const dlg = $("dlgProduto");
+  $("btnNovoProduto").addEventListener("click", () => { dlg.showModal(); dlg.querySelector("[name=nome]").focus(); });
+  $("btnCancelarProduto").addEventListener("click", () => dlg.close());
+
+  $("formProduto").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const corpo = {
+      nome: f.get("nome").trim(),
+      plataforma: f.get("plataforma"),
+      genero: f.get("genero").trim() || null,
+      preco: Number(f.get("preco")),
+      estoque: Number(f.get("estoque"))
+    };
+    try {
+      const criado = await chamar("produtos", "/produtos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corpo)
+      });
+      aviso("Produto cadastrado: " + criado.nome + " (ID " + criado.id + ").");
+      e.target.elements.nome.value = "";
+      dlg.close();
+      atualizar();
+    } catch (err) {
+      aviso("Não foi possível cadastrar o produto. " + err.message, true);
+    }
+  });
+
+  // ---------- novo pedido ----------
+  $("formPedido").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const sel = $("selProduto").value;
+    const produtoId = sel === OUTRO ? Number($("outroId").value) : Number(sel);
+    if (!produtoId) {
+      aviso("Escolha um produto ou informe um ID para o pedido.", true);
+      return;
+    }
+    try {
+      const criado = await chamar("pedidos", "/pedidos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ produtoId, quantidade: Number($("qtd").value) })
+      });
+      aviso("Pedido #" + criado.id + " criado. Aguardando o resultado do estoque.");
+      atualizar();
+    } catch (err) {
+      aviso("Não foi possível criar o pedido. " + err.message, true);
+    }
+  });
+
+  $("btnAtualizar").addEventListener("click", atualizar);
+
+  let relogio = null;
+  function configurarRelogio() {
+    clearInterval(relogio);
+    if ($("aoVivo").checked) relogio = setInterval(atualizar, 2000);
+  }
+  $("aoVivo").addEventListener("change", configurarRelogio);
+
+  desenharPedidos();
+  atualizar();
+  configurarRelogio();
+</script>
+</body>
+</html>

@@ -8,3 +8,57 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  produto-service:
+    build: ./produto-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq   # dentro do Docker, o RabbitMQ é acessado pelo nome do serviço
+    volumes:
+      - produto-data:/app/data         # mantém o banco H2 ao recriar o container
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  pedido-service:
+    build: ./pedido-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+    volumes:
+      - pedido-data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  notificacao-service:
+    build: ./notificacao-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+    volumes:
+      - notificacao-data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+
+volumes:
+  produto-data:
+  pedido-data:
+  notificacao-data:
