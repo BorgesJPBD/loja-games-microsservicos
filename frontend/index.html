@@ -280,7 +280,7 @@
     const resp = await fetch(API[servico] + caminho, opcoes);
     if (!resp.ok) {
       let detalhe = "";
-      try { const j = await resp.json(); detalhe = j.message || j.error || ""; } catch (_) {}
+      try { const j = await resp.json(); detalhe = j.mensagem || j.message || j.erro || j.error || ""; } catch (_) {}
       throw new Error("HTTP " + resp.status + (detalhe ? ": " + detalhe : ""));
     }
     return resp.json();
