@@ -1,6 +1,6 @@
 @echo off
 echo Ligando o RabbitMQ...
-docker compose up -d
+docker compose up -d rabbitmq
 
 echo Esperando o RabbitMQ ficar pronto...
 timeout /t 10 /nobreak >nul
